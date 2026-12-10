@@ -2,3 +2,5 @@ __pycache__/
 *.py[cod]
 .venv/
 .env
+actions_log.json*
+intrusion_test_toolbox_detailed_report.pdf

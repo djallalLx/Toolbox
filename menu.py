@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-import sys
+import argparse
+import shutil
+from pathlib import Path
+from logger import log_action
 import datetime
 import threading
 import queue
@@ -15,24 +18,12 @@ from modules.module_web_inspector import check_server, check_robots_txt, find_gi
 from modules.module_scan_user_wordpress import scan_wordpress_users, print_wordpress_logo 
 from modules.module_sqlinjection import sql_injection_test, print_sqlinjection_logo
 from modules.module_xss import run_xss_test, print_xss_logo
-from modules.module_ddos import run_ddos_attack
+
 from generate_report import generate_report
 
 def display_header():
     """Affiche l'en-tête du programme."""
-    display_info = f"""{Fore.RED}
-  ___         _          _      
- | _ \\___ _ _| |_ ___ __| |_    
- |  _/ -_) ' \\  _/ -_|_-<  _|   
- |_|_\\___|_||_\\__\\___/__\\__|   
- |_   _|__  ___| | |__  _____ __
-   | |/ _ \\/ _ \\ | '_ \\/ _ \\ \\ /
-   |_|\___/\___/_|_.__/\___/_\_\
-
-{Style.RESET_ALL}{Fore.CYAN}
- version 1.0 by Djallal{Style.RESET_ALL}
-"""
-    print(display_info)
+    print(f"\n{Fore.CYAN}TOOLBOX   /   Djallal{Style.RESET_ALL}")
 
 def main_menu():
     """Affiche le menu principal et gère les choix de l'utilisateur."""
@@ -47,10 +38,15 @@ def main_menu():
         print(f"{Fore.GREEN}6. Scan des utilisateurs WordPress{Style.RESET_ALL}") 
         print(f"{Fore.GREEN}7. Injection SQL{Style.RESET_ALL}")
         print(f"{Fore.GREEN}8. Test XSS{Style.RESET_ALL}")
-        print(f"{Fore.GREEN}9. Attaque DDoS{Style.RESET_ALL}")
+        print(f"{Fore.GREEN}9. DDoS (désactivé){Style.RESET_ALL}")
+        print("R. Exporter le rapport PDF    D. Diagnostic local")
         print(f"{Fore.GREEN}10. Quitter{Style.RESET_ALL}")
-        choix = input("Entrez votre choix : ")
+        choix = input("Entrez votre choix : ").strip().lower()
 
+        modules = {"3": "Hydra", "4": "John", "5": "Web", "6": "WordPress",
+                   "7": "SQL", "8": "XSS"}
+        if choix in modules:
+            log_action(modules[choix], "Ouverture du module")
         if choix == '1':
             enumeration_menu()
         elif choix == '2':
@@ -68,10 +64,14 @@ def main_menu():
         elif choix == '8':
             main_xss() 
         elif choix == '9':
-            run_ddos_attack()
+            print("Module désactivé dans le menu pour éviter une saturation réseau.")
+        elif choix == 'r':
+            generate_report()
+        elif choix == 'd':
+            diagnose()
         elif choix == '10':
             print("Merci d'avoir utilisé la Toolbox. À bientôt !")
-            sys.exit(0)
+            return
         else:
             print(f"{Fore.RED}Choix non valide. Veuillez essayer à nouveau.{Style.RESET_ALL}")
 
@@ -98,6 +98,7 @@ def enumeration_menu():
 
 def main_nmap():
     """Gère le module Nmap."""
+    log_action("Nmap", "Ouverture du module")
     print_nmap_logo()
 
     while True:
@@ -147,6 +148,7 @@ def main_nmap():
 def main_dns_lookup():
     """Gère la recherche DNS basique."""
     domaine = input("Entrez le nom de domaine à rechercher : ")
+    log_action("DNS", "Recherche demandée")
     resultat = DNSLookUp(domaine)
     print(resultat)
 
@@ -154,6 +156,7 @@ def main_dns_lookup_advanced():
     """Gère la recherche DNS avancée avec dig."""
     domaine = input("Entrez le nom de domaine pour la recherche avancée avec dig : ")
     print("Récupération des enregistrements DNS avec dig...")
+    log_action("DNS", "Recherche dig demandée")
     result = fetch_dns_records_dig(domaine)
     print(result)
 
@@ -167,7 +170,10 @@ def main_cve_lookup():
         cve_id = input("Identifiant CVE (ex. CVE-2023-52286, Entrée pour revenir) : ").strip()
         if not cve_id:
             return
-        print(cve_lookup.lookup_cve(cve_id))
+        result = cve_lookup.lookup_cve(cve_id)
+        print(result)
+        if "https://www.cve.org/CVERecord?id=" in result:
+            log_action("CVE", cve_id.strip().upper())
 
 
 def main_hydra():
@@ -288,9 +294,32 @@ def main_xss():
     else:
         print(f"{Fore.RED}Aucune vulnérabilité XSS trouvée.{Style.RESET_ALL}")
 
-def generate_report():
-    from generate_report import generate_report
-    generate_report()
+def diagnose():
+    database = Path(__file__).with_name("cve.json")
+    print("Base CVE :", database if database.is_file() else "absente")
+    for command in ("dig", "nmap"):
+        print(command, shutil.which(command) or "indisponible")
+    from logger import log_file
+    print("Journal :", Path(log_file).resolve())
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Toolbox de Djallal")
+    commands = parser.add_mutually_exclusive_group()
+    commands.add_argument("--diagnostic", action="store_true", help="Afficher les chemins locaux")
+    commands.add_argument("--rapport", action="store_true", help="Exporter le journal en PDF")
+    args = parser.parse_args()
+    if args.diagnostic:
+        diagnose()
+    elif args.rapport:
+        return 0 if generate_report() else 1
+    else:
+        try:
+            main_menu()
+        except (KeyboardInterrupt, EOFError):
+            print("\nFin de la session.")
+    return 0
+
 
 if __name__ == "__main__":
-    main_menu()
+    raise SystemExit(main())

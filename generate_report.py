@@ -2,7 +2,10 @@ from collections import Counter
 
 from fpdf import FPDF
 
-from logger import log_file, read_logs
+from pathlib import Path
+import tempfile
+import os
+import logger
 
 
 def printable(value):
@@ -29,9 +32,9 @@ class PDF(FPDF):
 
 
 def generate_report():
-    output = "intrusion_test_toolbox_detailed_report.pdf"
+    output = Path(logger.log_file).with_name("intrusion_test_toolbox_detailed_report.pdf")
     try:
-        logs = read_logs(log_file)
+        logs = logger.read_logs(logger.log_file)
         if not logs:
             print("Aucune action enregistrée. Aucun rapport généré.")
             return None
@@ -50,12 +53,18 @@ def generate_report():
             pdf.line_text(f"{row['timestamp']} | {row['module']}", heading=True)
             pdf.line_text(row["action"])
             pdf.ln(4)
-        pdf.output(output)
+        with tempfile.NamedTemporaryFile(dir=output.parent, delete=False) as temp:
+            temporary = Path(temp.name)
+        try:
+            pdf.output(str(temporary))
+            os.replace(temporary, output)
+        finally:
+            temporary.unlink(missing_ok=True)
     except (OSError, ValueError) as error:
         print(f"Rapport non généré : {error}")
         return None
     print(f"Rapport enregistré dans {output}")
-    return output
+    return str(output)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,5 @@
 colorama
 jinja2
 requests
-scapy
 fpdf2>=2.7
-google
+filelock>=3.12

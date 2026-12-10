@@ -8,11 +8,14 @@ from colorama import Fore, Style
 import time
 from colorama import Fore, Style
 import re 
-from modules.module_hydra import run_hydra as main_hydra
+from .module_hydra import run_hydra as main_hydra
 from modules.module_hydra import print_hydra_welcome
 from modules.module_hydra import start_animation, stop_animation
 
-from logger import log_action
+if __package__ and "." in __package__:
+    from ..logger import log_action
+else:
+    from logger import log_action
 
 def run_nmap(target):
     log_action("Nmap", f"Scanned target {target}")
@@ -32,7 +35,7 @@ def print_nmap_logo():
     logo_lines = [
         "                    ___.-------.___",
         "                _.-' ___.--;--.___ `-._",
-        "             .-' _.-'  /  .+.  \  `-._ `-.",
+        "             .-' _.-'  /  .+.  \\  `-._ `-.",
         "           .' .-'      |-|-o-|-|      `-. `.",
         "          (_ <O__      \\  `+'  /      __O> _)",
         "            `--._``-..__`._|_.'__..-''_.--'",
