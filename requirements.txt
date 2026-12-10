@@ -3,3 +3,4 @@ jinja2
 requests
 fpdf2>=2.7
 filelock>=3.12
+rich>=13

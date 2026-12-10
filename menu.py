@@ -4,9 +4,7 @@ import shutil
 from pathlib import Path
 from logger import log_action
 import datetime
-import threading
-import queue
-import os
+from concurrent.futures import ThreadPoolExecutor
 from colorama import Fore, Style
 
 from modules.module_nmap import run_nmap, print_nmap_logo, validate_ip
@@ -19,61 +17,77 @@ from modules.module_scan_user_wordpress import scan_wordpress_users, print_wordp
 from modules.module_sqlinjection import sql_injection_test, print_sqlinjection_logo
 from modules.module_xss import run_xss_test, print_xss_logo
 
-from generate_report import generate_report
+from rich.console import Console
+from rich.table import Table
+from rich.text import Text
+import logger
+from exports import export
+from modules.catalogue import online_record
 
-def display_header():
-    """Affiche l'en-tête du programme."""
-    print(f"\n{Fore.CYAN}TOOLBOX   /   Djallal{Style.RESET_ALL}")
+console = Console(highlight=False, markup=False)
+DATABASE = Path(__file__).with_name("cve.json")
+
+
+def history():
+    rows = logger.read_logs(logger.log_file)
+    table = Table(title=f"Journal · {len(rows)} événements · 20 derniers affichés")
+    for label in ("Date", "Module", "Activité"):
+        table.add_column(label)
+    for row in reversed(rows[-20:]):
+        table.add_row(*(Text(str(row[k])) for k in ("timestamp", "module", "action")))
+    console.print(table)
+
+
+def online():
+    key = input("Identifiant à transmettre à la NVD : ")
+    result = online_record(key)
+    console.print(Text(result))
+    log_action("CVE / NVD", result)
+
 
 def main_menu():
-    """Affiche le menu principal et gère les choix de l'utilisateur."""
+    actions = {
+        "1": ("Réseau et DNS", enumeration_menu),
+        "2": ("CVE locales", main_cve_lookup),
+        "n": ("CVE en ligne · NVD", online),
+        "h": ("Historique", history),
+        "r": ("Rapport PDF", lambda: export("pdf")),
+        "w": ("Rapport HTML", lambda: export("html")),
+        "j": ("Rapport JSON", lambda: export("json")),
+        "d": ("Diagnostic", diagnose),
+        "3": ("Hydra", main_hydra), "4": ("John", main_john),
+        "5": ("Inspection web", main_web_inspector),
+        "6": ("WordPress", main_scan_wordpress_users),
+        "7": ("SQL", main_sql_injection), "8": ("XSS", main_xss),
+    }
+    diagnose()
     while True:
-        display_header()
-        print("Bienvenue dans la Toolbox. Veuillez choisir un module :")
-        print(f"{Fore.GREEN}1. Énumération{Style.RESET_ALL}")
-        print(f"{Fore.GREEN}2. Recherche CVE{Style.RESET_ALL}")
-        print(f"{Fore.GREEN}3. Craquage de mot de passe avec Hydra{Style.RESET_ALL}")
-        print(f"{Fore.GREEN}4. Craquage de mot de passe avec John the Ripper{Style.RESET_ALL}")
-        print(f"{Fore.GREEN}5. Inspection Web{Style.RESET_ALL}")
-        print(f"{Fore.GREEN}6. Scan des utilisateurs WordPress{Style.RESET_ALL}") 
-        print(f"{Fore.GREEN}7. Injection SQL{Style.RESET_ALL}")
-        print(f"{Fore.GREEN}8. Test XSS{Style.RESET_ALL}")
-        print(f"{Fore.GREEN}9. DDoS (désactivé){Style.RESET_ALL}")
-        print("R. Exporter le rapport PDF    D. Diagnostic local")
-        print(f"{Fore.GREEN}10. Quitter{Style.RESET_ALL}")
-        choix = input("Entrez votre choix : ").strip().lower()
-
-        modules = {"3": "Hydra", "4": "John", "5": "Web", "6": "WordPress",
-                   "7": "SQL", "8": "XSS"}
-        if choix in modules:
-            log_action(modules[choix], "Ouverture du module")
-        if choix == '1':
-            enumeration_menu()
-        elif choix == '2':
-            main_cve_lookup()
-        elif choix == '3':
-            main_hydra()
-        elif choix == '4':
-            main_john()
-        elif choix == '5':
-            main_web_inspector()
-        elif choix == '6':
-            main_scan_wordpress_users()  
-        elif choix == '7':
-            main_sql_injection()
-        elif choix == '8':
-            main_xss() 
-        elif choix == '9':
-            print("Module désactivé dans le menu pour éviter une saturation réseau.")
-        elif choix == 'r':
-            generate_report()
-        elif choix == 'd':
-            diagnose()
-        elif choix == '10':
-            print("Merci d'avoir utilisé la Toolbox. À bientôt !")
+        table = Table(title="TOOLBOX   /   2.0     Djallal", show_header=False)
+        table.add_column(style="bold cyan")
+        table.add_column()
+        for key, (label, _) in actions.items():
+            if key in ("h", "3"):
+                table.add_section()
+            table.add_row(key.upper(), label)
+        table.add_section()
+        table.add_row("Q", "Quitter")
+        console.print(table)
+        key = input("Choix > ").strip().lower()
+        if key in ("10", "q"):
             return
-        else:
-            print(f"{Fore.RED}Choix non valide. Veuillez essayer à nouveau.{Style.RESET_ALL}")
+        if key not in actions:
+            print("Choix inconnu.")
+            continue
+        label, action = actions[key]
+        try:
+            if key in "345678":
+                log_action(label, "Ouverture du module")
+            action()
+        except KeyboardInterrupt:
+            print("\nRetour au menu.")
+        except (OSError, ValueError, ImportError) as error:
+            print(f"{label} indisponible : {error}")
+
 
 def enumeration_menu():
     """Affiche le menu d'énumération et gère les choix de l'utilisateur."""
@@ -164,7 +178,7 @@ def main_cve_lookup():
     """Gère le module de recherche CVE."""
     print_cve_logo()
     print("Module de Recherche CVE")
-    database = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cve.json")
+    database = DATABASE
     cve_lookup = CVELookUp(database)
     while True:
         cve_id = input("Identifiant CVE (ex. CVE-2023-52286, Entrée pour revenir) : ").strip()
@@ -173,7 +187,7 @@ def main_cve_lookup():
         result = cve_lookup.lookup_cve(cve_id)
         print(result)
         if "https://www.cve.org/CVERecord?id=" in result:
-            log_action("CVE", cve_id.strip().upper())
+            log_action("CVE", result.replace(Fore.GREEN, "").replace(Style.RESET_ALL, ""))
 
 
 def main_hydra():
@@ -227,7 +241,6 @@ def main_web_inspector():
                 print(">>> [!] L'URL saisie est invalide. Veuillez saisir une URL valide à inspecter.")
                 continue
 
-            result_queue = queue.Queue()
             tasks = [
                 (check_server, (url, False)),
                 (check_robots_txt, (url,)),
@@ -235,14 +248,15 @@ def main_web_inspector():
                 (url_discover, (url,))
             ]
 
-            threads = [threading.Thread(target=lambda f, args: result_queue.put(f(*args)), args=(task[0], task[1])) for task in tasks]
-            for thread in threads:
-                thread.start()
-            for thread in threads:
-                thread.join()
-
-            while not result_queue.empty():
-                print(result_queue.get())
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                jobs = [(fn.__name__, pool.submit(fn, *args)) for fn, args in tasks]
+                for name, job in jobs:
+                    try:
+                        result = job.result()
+                        if result:
+                            print(result)
+                    except (OSError, ValueError, TypeError, KeyError) as error:
+                        print(f"{name} indisponible : {error}")
 
             again = input("Voulez-vous inspecter un autre site web ? (oui/non) : ").strip().lower()
             if again != 'oui':
@@ -295,29 +309,53 @@ def main_xss():
         print(f"{Fore.RED}Aucune vulnérabilité XSS trouvée.{Style.RESET_ALL}")
 
 def diagnose():
-    database = Path(__file__).with_name("cve.json")
-    print("Base CVE :", database if database.is_file() else "absente")
-    for command in ("dig", "nmap"):
-        print(command, shutil.which(command) or "indisponible")
-    from logger import log_file
-    print("Journal :", Path(log_file).resolve())
+    try:
+        records = CVELookUp(DATABASE).load_data()
+        count = sum(isinstance(row, dict) and bool(row.get("CVE")) for row in records)
+        if not count:
+            raise ValueError("Aucune fiche lisible")
+        print(f"Base locale · {count} fiches")
+        valid = True
+    except (OSError, ValueError) as error:
+        print(f"Base locale indisponible : {error}")
+        valid = False
+    missing = [cmd for cmd in ("dig", "nmap", "hydra", "john") if not shutil.which(cmd)]
+    if missing:
+        print("Outils facultatifs absents : " + ", ".join(missing))
+    print("Journal :", Path(logger.log_file).resolve())
+    try:
+        logger.read_logs(logger.log_file)
+    except (OSError, ValueError) as error:
+        print(f"Journal illisible : {error}")
+        valid = False
+    return valid
 
 
 def main():
     parser = argparse.ArgumentParser(description="Toolbox de Djallal")
+    parser.add_argument("--version", action="version", version="Toolbox 2.0")
+    parser.add_argument("--dossier", type=Path, help="Dossier de cet audit")
     commands = parser.add_mutually_exclusive_group()
-    commands.add_argument("--diagnostic", action="store_true", help="Afficher les chemins locaux")
-    commands.add_argument("--rapport", action="store_true", help="Exporter le journal en PDF")
+    commands.add_argument("--diagnostic", action="store_true")
+    commands.add_argument("--historique", action="store_true")
+    commands.add_argument("--rapport", nargs="?", const="pdf", choices=["pdf", "html", "json"])
     args = parser.parse_args()
-    if args.diagnostic:
-        diagnose()
-    elif args.rapport:
-        return 0 if generate_report() else 1
-    else:
-        try:
+    if args.dossier:
+        logger.log_file = args.dossier.expanduser().resolve() / "actions_log.json"
+    try:
+        if args.diagnostic:
+            return 0 if diagnose() else 1
+        if args.rapport:
+            return 0 if export(args.rapport) else 1
+        if args.historique:
+            history()
+        else:
             main_menu()
-        except (KeyboardInterrupt, EOFError):
-            print("\nFin de la session.")
+    except (KeyboardInterrupt, EOFError):
+        print("\nFin de la session.")
+    except (OSError, ValueError, ImportError) as error:
+        print(f"Opération impossible : {error}")
+        return 1
     return 0
 
 

@@ -18,7 +18,7 @@ def is_valid_url(url):
 def check_server(url, pdf):
     HTML = ""
     try:
-        response = requests.get(url)
+        response = requests.get(url, timeout=(4, 10))
     except requests.exceptions.RequestException as e:
         print("Erreur lors de la requête : ", e)
         return f"Erreur lors de la requête : {e}"
@@ -69,7 +69,7 @@ def check_server(url, pdf):
     }
 
     try:
-        response = requests.get(url, headers=headers)
+        response = requests.get(url, headers=headers, timeout=(4, 10))
 
         if "X-Frame-Options" not in response.headers:
             print(f">>> {Fore.GREEN}[+] The anti-clickjacking X-Frame-Options header is not present.{Style.RESET_ALL}")
@@ -88,7 +88,7 @@ def check_server(url, pdf):
 
 def check_robots_txt(url):
     try:
-        r = requests.get(url + "/robots.txt")
+        r = requests.get(url + "/robots.txt", timeout=(4, 10))
         if r.status_code == 200:
             result = f"robots.txt is publicly accessible.\nContent of robots.txt:\n{r.text}"
             print(f">>> {Fore.GREEN}[+] {result}{Style.RESET_ALL}")
@@ -104,7 +104,7 @@ def check_robots_txt(url):
 
 def find_github(url):
     try:
-        r = requests.get(url + "/.git")
+        r = requests.get(url + "/.git", timeout=(4, 10))
         valid_codes = [200, 204, 301, 302, 307, 401, 403, 407]
         if r.status_code in valid_codes:
             result = "A github repository has been found. Might be vulnerable to gitDumper."
@@ -128,7 +128,7 @@ def url_discover(url):
     if not url.endswith('/'):
         url += '/'
     try:
-        response = requests.get(url)
+        response = requests.get(url, timeout=(4, 10))
         if response.status_code not in [200, 204, 301, 302, 307, 401, 403, 407]:
             result = f"Error. Url unreachable. Status code: {response.status_code}"
             print(f">>> {Fore.RED}[-] {result}{Style.RESET_ALL}")

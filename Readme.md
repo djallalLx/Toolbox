@@ -1,52 +1,73 @@
-# Toolbox
+# Toolbox 2.0
 
-Boîte à outils d’audit en Python par Djallal. Utilise les modules uniquement sur les systèmes pour lesquels tu disposes d’une autorisation.
+**Djallal · Outils d’audit en français pour le terminal**
 
-## Installation sous Linux
+Consulte une fiche CVE, vérifie des informations DNS et conserve un journal par mission. Exporte ce journal en PDF, HTML ou JSON. Utilise les modules réseau uniquement sur les systèmes autorisés.
 
-Depuis un terminal avec Git et Python 3.12, crée un environnement isolé.
+## Premier lancement
 
-```bash
-git clone https://github.com/djallalLx/Toolbox.git
+Avec Python 3.12 et Git, récupère la version de travail.
+
+```sh
+git clone --branch feature/toolbox-cve-rapports https://github.com/djallalLx/Toolbox.git
 cd Toolbox
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python menu.py
 ```
 
-Certains modules dépendent aussi de programmes système, notamment Nmap et dig.
+Sous Linux ou macOS, lance `sh setup.sh` puis `.venv/bin/python menu.py`.
 
+Sous Windows, depuis PowerShell, exécute les commandes suivantes.
 
-## Consulter une CVE
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe menu.py
+```
 
-Choisis l’option 2 puis saisis par exemple `CVE-2023-52286`. Les minuscules sont acceptées. Appuie sur Entrée sans saisir de texte pour revenir au menu.
+Si tu utilises déjà la version précédente, réinstalle les dépendances dans ton environnement virtuel pour ajouter Rich. Dans les exemples ci-dessous, `python` désigne l’interpréteur de cet environnement.
 
-La recherche utilise le fichier local `cve.json`. Une fiche absente peut exister dans le catalogue officiel. Rouvre le module après une mise à jour du fichier.
+## Une première session
 
-## Menu et diagnostic
+1. Lance `python menu.py --dossier audits/demo`. Le diagnostic vérifie la lecture de la base et du journal et signale les exécutables absents.
+2. Choisis **2**, saisis `CVE-2023-52286`, puis appuie sur Entrée sur une ligne vide pour revenir.
+3. Choisis **H** pour relire les 20 derniers événements, puis **W** pour créer `audits/demo/rapport.html`.
+4. Quitte avec **Q** ou **10**. Réutilise le même dossier pour reprendre cet audit.
 
-- **D** ou `python menu.py --diagnostic` affiche les chemins de la base, du journal, de dig et de Nmap.
-- **R** ou `python menu.py --rapport` exporte le journal en PDF.
-- **10** quitte le menu. L’entrée 9 est désactivée pour éviter une saturation réseau accidentelle. Son ancien fichier reste dans le dépôt et Scapy ne fait plus partie de l’installation standard.
+| Touche | Fonction |
+| --- | --- |
+| 1 | Réseau et DNS |
+| 2 | Catalogue local de 176 fiches |
+| N | Fiche en ligne auprès de la NVD |
+| D | Diagnostic local |
+| H | Historique récent |
+| R / W / J | Export PDF / HTML / JSON |
+| 3 à 8 | Modules historiques |
 
-Sous Linux ou macOS, `sh setup.sh` prépare aussi l’environnement Python sans modifier les paquets système. Sous Windows, crée le venv avec `py -3.12 -m venv .venv`, puis utilise `.venv\Scripts\python.exe` pour pip et le menu.
+La consultation locale fonctionne hors ligne. **N** transmet uniquement l’identifiant recherché à la NVD et ne remplace pas la base locale. La fiche indique la source, la date de modification et le score disponible. En cas de limitation du service, réessaie plus tard. Ce produit utilise les données de l’API NVD sans approbation ni certification de la NVD.
 
-La recherche DNS simple transmet le domaine à NetworkCalc. La variante dig nécessite un exécutable local. D’autres fonctions nécessitent des outils système séparés.
+La recherche DNS simple transmet le domaine à NetworkCalc. La variante dig nécessite un exécutable local. Les outils externes ne sont pas installés par le script. Le module DDoS reste désactivé dans le menu.
 
-## Journal et confidentialité
+## Commandes
 
-Par défaut, le journal et le PDF sont enregistrés dans `~/.toolbox`. Définis `TOOLBOX_DATA_DIR` pour choisir un autre dossier. Le journal indique les ouvertures de modules, les demandes DNS et les fiches CVE consultées. Une ouverture ne prouve ni la réussite de l’opération ni la présence d’une vulnérabilité.
+```sh
+python menu.py --version
+python menu.py --diagnostic
+python menu.py --dossier audits/demo --historique
+python menu.py --dossier audits/demo --rapport pdf
+python menu.py --dossier audits/demo --rapport html
+python menu.py --dossier audits/demo --rapport json
+```
 
-Pour reprendre ton historique, copie ton ancien `actions_log.json` dans le nouveau dossier après avoir sauvegardé tout journal existant. Les exemples à la racine restent suivis par Git et ne sont plus lus automatiquement.
+## Données et limites
 
-Un export réussi remplace le PDF précédent. Vérifie son contenu avant partage. Les caractères hors Latin-1 sont représentés par des séquences d’échappement.
+Le dossier indiqué par `--dossier` est prioritaire sur `TOOLBOX_DATA_DIR`, puis sur le dossier par défaut `~/.toolbox`. Les anciens exemples à la racine restent suivis par Git. Pour reprendre un journal, copie son fichier `actions_log.json` dans un dossier d’audit vide.
 
-## Vérification hors ligne
+Les exports reprennent tout le journal du dossier et remplacent le précédent export du même format. Les fiches CVE consultées sont détaillées. Certains modules historiques enregistrent seulement leur ouverture. Le journal ne constitue donc pas une liste exhaustive des vulnérabilités trouvées. Le PDF représente les caractères hors Latin-1 par des séquences d’échappement. Choisis HTML ou JSON pour conserver le texte Unicode.
 
-```bash
+## Vérification
+
+```sh
 python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 ```
 
-Les tests utilisent des journaux temporaires et simulent les réponses DNS. Ils ne valident pas les outils externes.
+Les tests isolent les journaux et simulent les services réseau. Ils couvrent notamment les écritures concurrentes, les exports, les erreurs de saisie et le retour au menu. Ils ne valident pas les programmes externes.

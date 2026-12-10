@@ -4,3 +4,6 @@ __pycache__/
 .env
 actions_log.json*
 intrusion_test_toolbox_detailed_report.pdf
+audits/
+rapport.html
+rapport.json
