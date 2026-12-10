@@ -1,91 +1,34 @@
-TOOLBOX AUTOMATISE 
+# Toolbox
 
+Boîte à outils d’audit en Python par Djallal. Utilise les modules uniquement sur les systèmes pour lesquels tu disposes d’une autorisation.
 
+## Installation sous Linux
 
-  ___         _          _      
- | _ \\___ _ _| |_ ___ __| |_    
- |  _/ -_) ' \\  _/ -_|_-<  _|   
- |_|_\\___|_||_\\__\\___/__\\__|   
- |_   _|__  ___| | |__  _____ __
-   | |/ _ \\/ _ \\ | '_ \\/ _ \\ \\ /
-   |_|\___/\___/_|_.__/\___/_\_\
+Depuis un terminal avec Git et Python 3.9 ou supérieur, crée un environnement isolé.
 
-   ![Capture1](https://github.com/djallalLx/Toolbox/assets/170573967/177b8238-62b7-44e3-b4af-02fc5d0a30cd)
+```bash
+git clone https://github.com/djallalLx/Toolbox.git
+cd Toolbox
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python menu.py
+```
 
+Certains modules dépendent aussi de programmes système, notamment Nmap et dig.
 
-## INTRODUCTION ## 
-La Toolbox est un outil de sécurité complet destiné à l'énumération, la recherche de vulnérabilités, le craquage de mots de passe, l'inspection web, et plus encore. Ce script Python vous permet d'accéder à divers modules de sécurité pour effectuer différentes tâches d'audit et de test. 
+![Capture1](https://github.com/djallalLx/Toolbox/assets/170573967/177b8238-62b7-44e3-b4af-02fc5d0a30cd)
 
-gitclone https://github.com/djallalLx/ToolboxV1.git
+## Consulter une CVE
 
-## Prérequis ##
-Avant d'exécuter la Toolbox, assurez-vous d'avoir installé les dépendances nécessaires. 
+Choisis l’option 2 puis saisis par exemple `CVE-2023-52286`. Les minuscules sont acceptées. Appuie sur Entrée sans saisir de texte pour revenir au menu.
 
-chmod +x setup.sh 
-./setup.sh 
-pip3 install requirements.txt 
+La recherche utilise le fichier local `cve.json`. Une fiche absente peut exister dans le catalogue officiel. Rouvre le module après une mise à jour du fichier.
 
-## UTILISATION ##
-python3 menu.py 
+## Exporter le journal
 
-## Menu principale ## 
+Depuis le même répertoire que celui où tu as lancé la Toolbox, exécute `python generate_report.py`.
 
-À l'exécution du script, vous verrez un menu principal avec les options suivantes :
+Le rapport `intrusion_test_toolbox_detailed_report.pdf` récapitule les actions présentes dans `actions_log.json` par module, puis les détaille dans l’ordre du journal. Un export réussi remplace le PDF précédent. Vérifie le contenu avant de le partager.
 
-Énumération
-Recherche CVE
-Craquage de mot de passe avec Hydra
-Craquage de mot de passe avec John the Ripper
-Inspection Web
-Scan des utilisateurs WordPress
-Injection SQL
-Test XSS
-Attaque DDoS
-Quitter
-
-## Modules ## 
-
-1. Énumération
-Ce module propose trois sous-options pour l'énumération :
-
-Nmap : Lancer un scan Nmap sur une cible.
-Recherche DNS : Effectuer une recherche DNS basique.
-Recherche DNS avancée (dig) : Utiliser dig pour récupérer les enregistrements DNS.
-2. Recherche CVE
-Rechercher des vulnérabilités connues en utilisant un fichier JSON contenant les informations CVE.
-
-3. Craquage de mot de passe avec Hydra
-Utiliser Hydra pour effectuer des attaques de force brute sur divers services (ssh, ftp, etc.).
-
-4. Craquage de mot de passe avec John the Ripper
-Utiliser John the Ripper pour craquer des mots de passe à partir de fichiers de hash.
-
-5. Inspection Web
-Inspecter une URL pour des informations telles que les en-têtes de serveur, les fichiers robots.txt, la présence de référentiels GitHub, etc.
-
-6. Scan des utilisateurs WordPress
-Énumérer les utilisateurs d'un site WordPress pour détecter d'éventuelles vulnérabilités.
-
-7. Injection SQL
-Tester une URL pour des vulnérabilités d'injection SQL.
-
-8. Test XSS
-Tester une URL pour des vulnérabilités XSS en utilisant un fichier de payloads.
-
-9. Attaque DDoS
-Lancer une attaque DDoS sur une cible spécifique. Utiliser uniquement pour des tests autorisés et éthiques.
-
-Quitter
-Choisissez cette option pour quitter la Toolbox.
-
-Génération de rapport
-Après avoir effectué vos tests, vous pouvez générer un rapport complet des activités en appelant la fonction generate_report.
-
-## AVERTISSEMENT !! ## 
-Ce script doit être utilisé uniquement à des fins légales et éthiques. Assurez-vous d'avoir l'autorisation nécessaire avant de lancer des tests de sécurité sur une cible.
-
-## Auteur ##
-Toolbox version 1.0 par Djallal
-
-## Contact ##
-Pour toute question ou support, veuillez contacter [linx.jaldsad@gmail.com].
+Le dépôt contient déjà un exemple de journal et un PDF. Déplace ces fichiers avant ta première session pour isoler tes propres résultats. Git suit déjà ces deux chemins. Vérifie tes modifications avant chaque commit.

@@ -161,21 +161,14 @@ def main_cve_lookup():
     """Gère le module de recherche CVE."""
     print_cve_logo()
     print("Module de Recherche CVE")
-    cve_lookup = CVELookUp("cve.json")  
-
+    database = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cve.json")
+    cve_lookup = CVELookUp(database)
     while True:
-        cve_id = input("Entrez l'ID CVE à rechercher (e.g., CVE-2021-34527): ")
-        result = cve_lookup.lookup_cve(cve_id)
-        print(result)
+        cve_id = input("Identifiant CVE (ex. CVE-2023-52286, Entrée pour revenir) : ").strip()
+        if not cve_id:
+            return
+        print(cve_lookup.lookup_cve(cve_id))
 
-        another_search = input("Voulez-vous effectuer une autre recherche CVE ? (oui/non): ").strip().lower()
-        if another_search != 'oui':
-            break
-
-
-        another_search = input("Voulez-vous effectuer une autre recherche CVE ? (oui/non): ").strip().lower()
-        if another_search != 'oui':
-            break
 
 def main_hydra():
     """Gère le module Hydra pour le craquage de mot de passe."""

@@ -1,70 +1,62 @@
-# generate_report.py
+from collections import Counter
+
 from fpdf import FPDF
-import json
-import os
+
+from logger import log_file, read_logs
+
+
+def printable(value):
+    # Helvetica covers Latin-1. Keep other characters readable as escapes.
+    return str(value).encode("latin-1", "backslashreplace").decode("latin-1")
+
 
 class PDF(FPDF):
     def header(self):
-        self.set_font('Arial', 'B', 12)
-        self.cell(0, 10, 'Intrusion Test Toolbox Report', 0, 1, 'C')
-        self.ln(10)
-        
-    def chapter_title(self, title):
-        self.set_font('Arial', 'B', 12)
-        self.cell(0, 10, title, 0, 1, 'L')
-        self.ln(5)
-    
-    def chapter_body(self, body):
-        self.set_font('Arial', '', 12)
-        self.multi_cell(0, 10, body)
-        self.ln()
+        self.set_font("Helvetica", "B", 15)
+        self.set_text_color(22, 65, 98)
+        self.cell(0, 12, "Toolbox / Journal d'audit", new_x="LMARGIN", new_y="NEXT")
+        self.ln(3)
 
-log_file = 'actions_log.json'
+    def footer(self):
+        self.set_y(-15)
+        self.set_font("Helvetica", "", 9)
+        self.cell(0, 8, f"Page {self.page_no()}", align="C")
+
+    def line_text(self, text, heading=False):
+        self.set_font("Helvetica", "B" if heading else "", 11)
+        self.set_text_color(*(22, 65, 98) if heading else (37, 45, 54))
+        self.multi_cell(0, 6, printable(text), new_x="LMARGIN", new_y="NEXT")
+
 
 def generate_report():
-    # Check if the log file exists, create it if it doesn't
-    if not os.path.exists(log_file):
-        with open(log_file, 'w') as file:
-            json.dump([], file)
-        print(f"{log_file} created as it did not exist.")
+    output = "intrusion_test_toolbox_detailed_report.pdf"
+    try:
+        logs = read_logs(log_file)
+        if not logs:
+            print("Aucune action enregistrée. Aucun rapport généré.")
+            return None
+        pdf = PDF()
+        pdf.set_title("Toolbox - Journal d'audit")
+        pdf.set_auto_page_break(True, 22)
+        pdf.add_page()
+        counts = Counter(str(row["module"]) for row in logs)
+        pdf.line_text(f"Actions enregistrées : {len(logs)}", heading=True)
+        for module, count in counts.most_common():
+            pdf.line_text(f"{module} : {count}")
+        pdf.ln(6)
+        for row in logs:
+            if pdf.get_y() + 18 > pdf.page_break_trigger:
+                pdf.add_page()
+            pdf.line_text(f"{row['timestamp']} | {row['module']}", heading=True)
+            pdf.line_text(row["action"])
+            pdf.ln(4)
+        pdf.output(output)
+    except (OSError, ValueError) as error:
+        print(f"Rapport non généré : {error}")
+        return None
+    print(f"Rapport enregistré dans {output}")
+    return output
 
-    # Read log file
-    with open(log_file, 'r') as file:
-        logs = json.load(file)
 
-    # Debug: Check if logs were read correctly
-    print(f"Logs read: {logs}")
-
-    # Create instance of PDF class
-    pdf = PDF()
-
-    # Add a page
-    pdf.add_page()
-
-    # Set title
-    pdf.set_title('Intrusion Test Toolbox Report')
-
-    # Add Introduction
-    pdf.chapter_title('Introduction')
-    pdf.chapter_body('This report provides a summary of the modules used and the actions performed during the intrusion tests.')
-
-    # Add log entries to the report
-    for log in logs:
-        module = log['module']
-        action = log['action']
-        timestamp = log['timestamp']
-        pdf.chapter_title(module)
-        pdf.chapter_body(f"Action: {action}\nTimestamp: {timestamp}")
-
-    # Save the PDF
-    pdf_output_path = 'intrusion_test_toolbox_detailed_report.pdf'
-    pdf.output(pdf_output_path)
-
-    # Debug: Confirm PDF creation
-    print(f"PDF report generated at {pdf_output_path}")
-
-    return pdf_output_path
-
-# Test generate_report function
 if __name__ == "__main__":
     generate_report()

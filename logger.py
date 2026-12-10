@@ -1,26 +1,40 @@
 import json
-import datetime
+import os
+import tempfile
+from datetime import datetime
+from pathlib import Path
 
-log_file = 'actions_log.json'
+log_file = "actions_log.json"
+
+
+def read_logs(path):
+    try:
+        with Path(path).open(encoding="utf-8-sig") as source:
+            logs = json.load(source)
+    except FileNotFoundError:
+        return []
+    if not isinstance(logs, list) or not all(
+        isinstance(row, dict) and {"module", "action", "timestamp"} <= row.keys()
+        for row in logs
+    ):
+        raise ValueError("Format du journal invalide")
+    return logs
+
 
 def log_action(module, action):
-    log_entry = {
-        "module": module,
-        "action": action,
-        "timestamp": datetime.datetime.now().isoformat()
-    }
+    path = Path(log_file)
     try:
-        with open(log_file, 'r') as file:
-            logs = json.load(file)
-    except FileNotFoundError:
-        logs = []
-
-    logs.append(log_entry)
-    
-    # Debug: Print log entry being added
-    print(f"Adding log entry: {log_entry}")
-
-    with open(log_file, 'w') as file:
-        json.dump(logs, file, indent=4)
-        # Debug: Confirm writing to file
-        print(f"Written to {log_file}: {logs}")
+        logs = read_logs(path)
+        logs.append(dict(module=module, action=action,
+                         timestamp=datetime.now().astimezone().isoformat()))
+        temp = tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent, delete=False
+        )
+        try:
+            with temp:
+                json.dump(logs, temp, ensure_ascii=False, indent=2)
+            os.replace(temp.name, path)
+        finally:
+            Path(temp.name).unlink(missing_ok=True)
+    except (OSError, ValueError, TypeError) as error:
+        print(f"Action non enregistrée dans {path} : {error}")
